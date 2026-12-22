@@ -73,6 +73,37 @@ private struct HideShowButtonPanelView: View {
     }
 }
 
+private struct PinPanelButtonView: View {
+    let model: Model
+    @ObservedObject var workspace: SettingsWorkspace
+
+    var body: some View {
+        if isMac(), workspace.enabled, SettingsWorkspacePanelType(panel: model.showingPanel) != nil {
+            Button {
+                model.pinShowingPanel()
+            } label: {
+                if #available(iOS 26, *) {
+                    Image(systemName: "pin")
+                        .foregroundStyle(.foreground)
+                        .frame(width: 12, height: 12)
+                        .padding()
+                        .glassEffect()
+                        .padding(2)
+                } else {
+                    Image(systemName: "pin")
+                        .frame(width: 30, height: 30)
+                        .overlay(
+                            Circle()
+                                .stroke(.gray)
+                        )
+                        .foregroundStyle(.gray)
+                        .padding(7)
+                }
+            }
+        }
+    }
+}
+
 private struct PanelButtonsView: View {
     let model: Model
     let backgroundColor: Color
@@ -89,6 +120,7 @@ private struct PanelButtonsView: View {
             VStack(alignment: .trailing) {
                 if #available(iOS 26, *) {
                     HStack(spacing: 0) {
+                        PinPanelButtonView(model: model, workspace: model.database.workspace)
                         HideShowButtonPanelView()
                         CloseButtonView {
                             onClose()
@@ -96,6 +128,7 @@ private struct PanelButtonsView: View {
                     }
                 } else {
                     HStack(spacing: 0) {
+                        PinPanelButtonView(model: model, workspace: model.database.workspace)
                         HideShowButtonPanelView()
                         CloseButtonView {
                             onClose()
@@ -132,83 +165,100 @@ private struct PanelButtonsInPanelView: View {
     }
 }
 
-private struct MenuView: View {
+private extension View {
+    @ViewBuilder
+    func panelNavigationBar(pinned: Bool) -> some View {
+        if pinned {
+            navigationBarTitleDisplayMode(.inline)
+                .toolbar(.hidden, for: .navigationBar)
+        } else {
+            navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+struct PanelView: View {
     @EnvironmentObject var model: Model
+    let panel: ShowingPanel
+    var pinned: Bool = false
 
     var body: some View {
-        switch model.showingPanel {
+        switch panel {
         case .settings:
             NavigationStack {
                 SettingsView(database: model.database)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .panelNavigationBar(pinned: pinned)
             }
         case .bitrate:
             NavigationStack {
                 QuickButtonBitrateView(model: model, database: model.database, stream: model.stream)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .panelNavigationBar(pinned: pinned)
             }
         case .mic:
             NavigationStack {
-                QuickButtonMicView(model: model, mics: model.database.mics, modelMic: model.mic)
-                    .navigationBarTitleDisplayMode(.inline)
+                QuickButtonMicView(model: model,
+                                   debug: model.database.debug,
+                                   mics: model.database.mics,
+                                   modelMic: model.mic)
+                    .panelNavigationBar(pinned: pinned)
             }
         case .streamSwitcher:
             NavigationStack {
                 QuickButtonStreamSwitcherView(database: model.database)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .panelNavigationBar(pinned: pinned)
             }
         case .luts:
             NavigationStack {
                 QuickButtonLutsView(model: model, color: model.database.color)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .panelNavigationBar(pinned: pinned)
             }
         case .obs:
             NavigationStack {
                 QuickButtonObsView(stream: model.stream, obsQuickButton: model.obsQuickButton)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .panelNavigationBar(pinned: pinned)
             }
         case .sceneWidgets:
             NavigationStack {
                 QuickButtonSceneWidgetsView(sceneSelector: model.sceneSelector)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .panelNavigationBar(pinned: pinned)
             }
         case .widgetControls:
             NavigationStack {
                 QuickButtonWidgetControlsView(sceneSelector: model.sceneSelector)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .panelNavigationBar(pinned: pinned)
             }
         case .store:
             NavigationStack {
                 StoreSettingsView(model: model, store: model.store)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .panelNavigationBar(pinned: pinned)
             }
         case .chat:
             NavigationStack {
                 QuickButtonChatView(model: model,
                                     orientation: model.orientation,
                                     quickButtonChat: model.quickButtonChatState)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .panelNavigationBar(pinned: pinned)
             }
         case .djiDevices:
             NavigationStack {
                 QuickButtonDjiDevicesView(model: model, djiDevices: model.database.djiDevices)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .panelNavigationBar(pinned: pinned)
             }
         case .sceneSettings:
             NavigationStack {
                 SceneSettingsView(database: model.database, scene: model.sceneSettingsPanelScene)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .panelNavigationBar(pinned: pinned)
             }
             .id(model.sceneSettingsPanelSceneId)
         case .goPro:
             NavigationStack {
                 QuickButtonGoProView(goProState: model.goPro, goPro: model.database.goPro)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .panelNavigationBar(pinned: pinned)
             }
         case .connectionPriorities:
             NavigationStack {
                 StreamSrtConnectionPriorityView(stream: model.stream)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .panelNavigationBar(pinned: pinned)
             }
         case .autoSceneSwitcher:
             NavigationStack {
@@ -216,7 +266,7 @@ private struct MenuView: View {
                     autoSceneSwitcher: model.autoSceneSwitcher,
                     autoSceneSwitchers: model.database.autoSceneSwitchers
                 )
-                .navigationBarTitleDisplayMode(.inline)
+                .panelNavigationBar(pinned: pinned)
             }
         case .quickButtonSettings:
             NavigationStack {
@@ -226,34 +276,35 @@ private struct MenuView: View {
                                                    quickButtonsSettings: model.database.quickButtonsGeneral,
                                                    button: button,
                                                    showAll: true)
-                        .navigationBarTitleDisplayMode(.inline)
+                        .panelNavigationBar(pinned: pinned)
                         .id(button.id)
                 }
             }
         case .streamingButtonSettings:
             NavigationStack {
                 StreamButtonsSettingsView(database: model.database)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .panelNavigationBar(pinned: pinned)
             }
         case .live:
             NavigationStack {
                 QuickButtonLiveView(model: model, database: model.database, stream: model.stream)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .panelNavigationBar(pinned: pinned)
             }
+            .id(model.stream.id)
         case .macros:
             NavigationStack {
                 QuickButtonMacrosView(model: model, macros: model.database.macros)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .panelNavigationBar(pinned: pinned)
             }
         case .soundBoard:
             NavigationStack {
                 QuickButtonSoundBoardView(model: model, gallery: model.database.alertsMediaGallery)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .panelNavigationBar(pinned: pinned)
             }
         case .reactions:
             NavigationStack {
                 QuickButtonReactionsView(model: model)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .panelNavigationBar(pinned: pinned)
             }
         case .none:
             EmptyView()
@@ -576,6 +627,9 @@ struct MainView: View {
             ZStack {
                 streamView
                     .onTapGesture(count: 1) {
+                        if isMac(), model.database.workspace.enabled {
+                            endTextEditing()
+                        }
                         handleTapToFocus(size: layout.size, location: $0)
                     }
                     .onLongPressGesture {
@@ -596,6 +650,7 @@ struct MainView: View {
             GeometryReader { metrics in
                 StreamOverlayView(streamOverlay: model.streamOverlay,
                                   chatSettings: model.database.chat,
+                                  workspace: model.workspace,
                                   orientation: orientation,
                                   width: metrics.size.width)
                     .padding(.bottom, orientation.isPortrait ? 5 : 0)
@@ -648,7 +703,7 @@ struct MainView: View {
 
     private func panel() -> some View {
         ZStack {
-            MenuView()
+            PanelView(panel: model.showingPanel)
                 .background(.black)
                 .opacity(model.panelHidden ? 0 : 1)
             PanelButtonsInPanelView(orientation: orientation, panelState: model.panelState)
@@ -675,11 +730,34 @@ struct MainView: View {
         }
     }
 
+    @ViewBuilder
+    private func workspace() -> some View {
+        if isMac() {
+            WorkspaceView(model: model,
+                          workspace: model.database.workspace,
+                          provider: model.workspace,
+                          minimumCanvasWidth: minimumCanvasWidth())
+            {
+                streamAndPanel()
+            }
+        } else {
+            streamAndPanel()
+        }
+    }
+
+    private func minimumCanvasWidth() -> CGFloat {
+        if orientation.isPortrait || model.showingPanel == .none || model.panelHidden {
+            workspaceMinimumCanvasWidth
+        } else {
+            workspaceMinimumCanvasWidth + settingsHalfWidth
+        }
+    }
+
     private func main() -> some View {
         let layout = orientation.isPortrait ? AnyLayout(VStackLayout(spacing: 0)) :
             AnyLayout(HStackLayout(spacing: 0))
         return layout {
-            streamAndPanel()
+            workspace()
             if orientation.isPortrait {
                 ControlBarPortraitView(model: model, quickButtons: quickButtons)
             } else {

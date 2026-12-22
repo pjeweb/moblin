@@ -128,8 +128,8 @@ final class VideoUnit: NSObject, @unchecked Sendable {
     private let fpsEstimator = VideoFpsEstimator()
     weak var drawable: PreviewView?
     weak var externalDisplayDrawable: PreviewView?
-    private var videoPreviews: [UUID: PreviewView] = [:]
-    private var videoPreviewEnabled = false
+    private var videoPreviews: [UUID: [PreviewView]] = [:]
+    private var programPreviews: [PreviewView] = []
     private var nextDetectionsSequenceNumber: UInt64 = 0
     private var nextCompletedDetectionsSequenceNumber: UInt64 = 0
     private var completedDetections: [UInt64: DetectionsCompletion] = [:]
@@ -302,23 +302,10 @@ final class VideoUnit: NSObject, @unchecked Sendable {
         }
     }
 
-    func setVideoPreviewEnabled(enabled: Bool) {
-        processorControlQueue.async {
-            processorPipelineQueue.async {
-                self.videoPreviewEnabled = enabled
-            }
-        }
-    }
-
-    func setVideoPreview(cameraId: UUID, drawable: PreviewView) {
+    func setVideoPreviews(sources: [UUID: [PreviewView]], program: [PreviewView]) {
         processorPipelineQueue.async {
-            self.videoPreviews[cameraId] = drawable
-        }
-    }
-
-    func removeAllVideoPreviews() {
-        processorPipelineQueue.async {
-            self.videoPreviews.removeAll()
+            self.videoPreviews = sources
+            self.programPreviews = program
         }
     }
 
@@ -575,10 +562,11 @@ final class VideoUnit: NSObject, @unchecked Sendable {
     private func handleBufferedVideo(_ presentationTimeStamp: CMTime) {
         for (cameraId, bufferedVideo) in bufferedVideos {
             bufferedVideo.updateSampleBuffer(presentationTimeStamp.seconds)
-            if videoPreviewEnabled,
+            if !bufferedVideo.isBuiltin(),
+               let drawables = videoPreviews[cameraId],
                let sampleBuffer = bufferedVideo.getSampleBuffer(presentationTimeStamp)
             {
-                enqueueVideoPreview(cameraId: cameraId, sampleBuffer: sampleBuffer)
+                enqueueVideoPreview(drawables: drawables, sampleBuffer: sampleBuffer)
             }
         }
         guard let selectedBufferedVideoCameraId else {
@@ -916,6 +904,9 @@ final class VideoUnit: NSObject, @unchecked Sendable {
         if !showCameraPreview, screenPreviewEnabled {
             drawable?.enqueue(modSampleBuffer, isFirstAfterAttach: isFirstAfterAttach)
         }
+        if !programPreviews.isEmpty {
+            enqueueVideoPreview(drawables: programPreviews, sampleBuffer: modSampleBuffer)
+        }
         if externalDisplayPreview {
             if cleanExternalDisplay {
                 externalDisplayDrawable?.enqueue(sampleBuffer, isFirstAfterAttach: isFirstAfterAttach)
@@ -1033,12 +1024,14 @@ final class VideoUnit: NSObject, @unchecked Sendable {
         return bufferedVideo
     }
 
-    private func enqueueVideoPreview(cameraId: UUID, sampleBuffer: CMSampleBuffer) {
-        guard let drawable = videoPreviews[cameraId] else {
+    private func enqueueVideoPreview(drawables: [PreviewView], sampleBuffer: CMSampleBuffer) {
+        guard screenPreviewEnabled else {
             return
         }
         sampleBuffer.setAttachmentDisplayImmediately()
-        drawable.enqueue(sampleBuffer, isFirstAfterAttach: false)
+        for drawable in drawables {
+            drawable.enqueue(sampleBuffer, isFirstAfterAttach: false)
+        }
     }
 }
 
@@ -1047,8 +1040,8 @@ extension VideoUnit: VideoCaptureSessionDelegate {
                                       _ cameraId: UUID?,
                                       _ sampleBuffer: CMSampleBuffer)
     {
-        if videoPreviewEnabled, let cameraId {
-            enqueueVideoPreview(cameraId: cameraId, sampleBuffer: sampleBuffer)
+        if let cameraId, let drawables = videoPreviews[cameraId] {
+            enqueueVideoPreview(drawables: drawables, sampleBuffer: sampleBuffer)
         }
         if cameraId == sceneVideoSourceId {
             var sampleBuffer = sampleBuffer

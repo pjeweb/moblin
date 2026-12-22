@@ -22,6 +22,10 @@ final class MessageQueue<Message: Sendable>: @unchecked Sendable {
     private var buffer: [Message] = []
     private var continuations: [CheckedContinuation<Message, Never>] = []
 
+    func isEmpty() -> Bool {
+        lock.withLock { buffer.isEmpty }
+    }
+
     func put(_ message: Message) {
         lock.lock()
         let continuation = continuations.isEmpty ? nil : continuations.removeFirst()

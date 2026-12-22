@@ -1391,6 +1391,7 @@ class Database: Codable, ObservableObject {
     var face: SettingsFace = .init()
     var beauty: SettingsBeauty = .init()
     var talkback: SettingsTalkback = .init()
+    var workspace: SettingsWorkspace = .init()
     var gimbal: SettingsGimbal = .init()
     var streamDecks: SettingsStreamDecks = .init()
     @Published var graphicsImplementation: SettingsGraphicsImplementation = .coreImage
@@ -1522,6 +1523,7 @@ class Database: Codable, ObservableObject {
         case face
         case beauty
         case talkBack
+        case workspace
         case gimbal
         case savedWifiNetworks
         case streamDecks
@@ -1619,6 +1621,7 @@ class Database: Codable, ObservableObject {
         try container.encode(.face, face)
         try container.encode(.beauty, beauty)
         try container.encode(.talkBack, talkback)
+        try container.encode(.workspace, workspace)
         try container.encode(.gimbal, gimbal)
         try container.encode(.savedWifiNetworks, savedWifiNetworks)
         try container.encode(.streamDecks, streamDecks)
@@ -1782,6 +1785,7 @@ class Database: Codable, ObservableObject {
         face = container.decode(.face, SettingsFace.self, .init())
         beauty = container.decode(.beauty, SettingsBeauty.self, .init())
         talkback = container.decode(.talkBack, SettingsTalkback.self, .init())
+        workspace = container.decode(.workspace, SettingsWorkspace.self, .init())
         gimbal = container.decode(.gimbal, SettingsGimbal.self, .init())
         savedWifiNetworks = container.decode(.savedWifiNetworks, [SettingsWiFi].self, [])
         streamDecks = container.decode(.streamDecks, SettingsStreamDecks.self, .init())

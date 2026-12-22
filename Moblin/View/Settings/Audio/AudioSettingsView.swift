@@ -7,7 +7,7 @@ private struct MicView: View {
 
     var body: some View {
         NavigationLink {
-            QuickButtonMicView(model: model, mics: mics, modelMic: mic)
+            QuickButtonMicView(model: model, debug: model.database.debug, mics: mics, modelMic: mic)
         } label: {
             Label {
                 HStack {

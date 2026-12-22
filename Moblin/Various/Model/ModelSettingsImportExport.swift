@@ -107,6 +107,7 @@ extension Model {
         reloadHttpProxyServer()
         updateShowTaps()
         updateMacGlobalHotkeys()
+        workspaceUpdated()
     }
 
     private func importFailed(message: String) {

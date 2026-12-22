@@ -96,7 +96,9 @@ extension Model {
         if database.autoSceneSwitchers.switcherId != nil {
             isOn = true
         }
-        if showingPanel == .autoSceneSwitcher {
+        if showingPanel == .autoSceneSwitcher ||
+            isShowingWorkspacePanel(quickButtonType: .autoSceneSwitcher)
+        {
             isOn = true
         }
         setQuickButton(type: .autoSceneSwitcher, isOn: isOn)

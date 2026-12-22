@@ -912,6 +912,9 @@ class ObsWebSocket {
     private func handleIdentified(data: Data) throws {
         let identified = try JSONDecoder().decode(Identified.self, from: data)
         logger.debug("obs-websocket: \(identified)")
+        guard !connected else {
+            return
+        }
         connected = true
         delegate?.obsWebsocketConnected()
     }

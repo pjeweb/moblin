@@ -35,6 +35,8 @@ class QuickButtonObs: ObservableObject {
     @Published var fixOngoing = false
     @Published var audioDelay: Int = 0
 
+    var numberOfPanels = 0
+
     func startObsSourceScreenshot() {
         screenshot.image = nil
         sourceFetchScreenshot = true
@@ -431,6 +433,26 @@ extension Model {
                                   })
     }
 
+    func obsPanelAppeared() {
+        obsQuickButton.numberOfPanels += 1
+        startObsPanelUpdates()
+    }
+
+    func obsPanelDisappeared() {
+        obsQuickButton.numberOfPanels -= 1
+        if obsQuickButton.numberOfPanels == 0 {
+            obsQuickButton.stopObsSourceScreenshot()
+            stopObsAudioVolume()
+        }
+    }
+
+    private func startObsPanelUpdates() {
+        listObsScenes(updateAudioInputs: true)
+        obsQuickButton.startObsSourceScreenshot()
+        startObsAudioVolume()
+        updateObsAudioDelay()
+    }
+
     func startObsAudioVolume() {
         obsQuickButton.audioVolumeLatest = noValue
         obsWebSocket?.startAudioVolume()
@@ -481,6 +503,9 @@ extension Model: ObsWebsocketDelegate {
     func obsWebsocketConnected() {
         updateObsStatus()
         updateStatusObsText()
+        if obsQuickButton.numberOfPanels > 0 {
+            startObsPanelUpdates()
+        }
     }
 
     func obsWebsocketSceneChanged(sceneName: String) {

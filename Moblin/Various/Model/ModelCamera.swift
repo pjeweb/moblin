@@ -542,7 +542,7 @@ extension Model {
     }
 
     func updateLutsButtonState() {
-        var isOn = showingPanel == .luts
+        var isOn = showingPanel == .luts || isShowingWorkspacePanel(quickButtonType: .luts)
         for lut in database.color.allLuts() where lut.enabled {
             isOn = true
         }

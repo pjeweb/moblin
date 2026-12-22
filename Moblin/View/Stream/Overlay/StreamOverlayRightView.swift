@@ -718,6 +718,7 @@ private struct RightOverlayBottomVerticalView: View {
 
     private var scenes: some View {
         StreamOverlayRightSceneVSelectorView(database: database,
+                                             workspace: model.workspace,
                                              sceneSelector: model.sceneSelector,
                                              width: width)
     }
@@ -827,11 +828,13 @@ private struct RightOverlayBottomHorizontalView: View {
                 }
                 Spacer()
                 StreamOverlayRightSceneSelectorView(database: database,
+                                                    workspace: model.workspace,
                                                     sceneSelector: model.sceneSelector,
                                                     width: width / 2)
             }
         } else {
             StreamOverlayRightSceneSelectorView(database: database,
+                                                workspace: model.workspace,
                                                 sceneSelector: model.sceneSelector,
                                                 width: width)
         }
@@ -884,6 +887,7 @@ struct RightOverlayBottomView: View {
                             .padding(.bottom, 5)
                     }
                     StreamOverlayRightSceneSelectorView(database: database,
+                                                        workspace: model.workspace,
                                                         sceneSelector: model.sceneSelector,
                                                         width: width)
                         .padding(.bottom, 5)

@@ -22,7 +22,7 @@ private struct MacroView: View {
             } else {
                 Button {
                     model.startMacro(macro: macro)
-                    if macro.closePanelOnRun {
+                    if macro.closePanelOnRun, model.showingPanel == .macros {
                         model.toggleShowingPanel(type: nil, panel: .none)
                     }
                 } label: {

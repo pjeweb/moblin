@@ -153,6 +153,7 @@ struct StreamOverlayView: View {
     @EnvironmentObject var model: Model
     @ObservedObject var streamOverlay: StreamOverlay
     @ObservedObject var chatSettings: SettingsChat
+    @ObservedObject var workspace: WorkspaceProvider
     @ObservedObject var orientation: Orientation
     let width: CGFloat
 
@@ -170,7 +171,7 @@ struct StreamOverlayView: View {
                 FrontTorchView(orientation: orientation)
             }
             ZStack {
-                if model.showingPanel != .chat {
+                if model.showingPanel != .chat, !workspace.visiblePanels.contains(.chat) {
                     ChatOverlayView(model: model,
                                     chatSettings: chatSettings,
                                     chat: model.chat,

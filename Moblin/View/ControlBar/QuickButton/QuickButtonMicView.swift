@@ -28,11 +28,12 @@ private struct QuickButtonMicMicView: View {
 
 struct QuickButtonMicView: View {
     let model: Model
+    @ObservedObject var debug: SettingsDebug
     @ObservedObject var mics: SettingsMics
     @ObservedObject var modelMic: Mic
 
     var body: some View {
-        if model.database.debug.audioMixer {
+        if debug.audioMixer {
             MicMixerView(model: model,
                          audio: model.database.audio,
                          mics: mics,

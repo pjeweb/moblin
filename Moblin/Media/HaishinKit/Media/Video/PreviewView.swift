@@ -17,6 +17,8 @@ class PreviewView: UIView {
         }
     }
 
+    private(set) var latestFrameTime: ContinuousClock.Instant?
+
     var isMirrored = false
     private var appliedIsMirrored = false
 
@@ -46,6 +48,7 @@ class PreviewView: UIView {
             return
         }
         DispatchQueue.main.async {
+            self.latestFrameTime = .now
             if self.layer.status == .failed {
                 self.layer.flush()
             }

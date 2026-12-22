@@ -357,14 +357,10 @@ struct QuickButtonObsView: View {
             }
         }
         .onAppear {
-            model.listObsScenes(updateAudioInputs: true)
-            obsQuickButton.startObsSourceScreenshot()
-            model.startObsAudioVolume()
-            model.updateObsAudioDelay()
+            model.obsPanelAppeared()
         }
         .onDisappear {
-            obsQuickButton.stopObsSourceScreenshot()
-            model.stopObsAudioVolume()
+            model.obsPanelDisappeared()
         }
         .navigationTitle("OBS remote control")
     }

@@ -22,41 +22,52 @@ class VideoPreviewProvider: ObservableObject {
 
 extension Model {
     func updateVideoPreviews() {
-        let oldFeeds = videoPreview.feeds
-        videoPreview.feeds.removeAll()
-        if streamOverlay.showingVideoPreview {
-            guard let scene = getSelectedScene() else {
-                return
-            }
-            let devices = getBuiltinCameraDevices(scene: scene,
-                                                  sceneDevice: cameraDevice,
-                                                  resolver: makeSceneResolver())
-            for camera in videoSources.all() {
-                if let device = devices.devices.first(where: { $0.device.uniqueID == camera.id }) {
-                    appendVideoPreviewIfNeeded(cameraId: device.id,
-                                               name: device.device.name(),
-                                               oldFeeds: oldFeeds)
-                    continue
-                }
-                guard let cameraId = UUID(uuidString: camera.id),
-                      activeBufferedVideoIds.contains(cameraId)
-                else {
-                    continue
-                }
-                appendVideoPreviewIfNeeded(cameraId: cameraId, name: camera.name, oldFeeds: oldFeeds)
-            }
-        } else {
-            media.removeAllVideoPreviews()
-        }
+        updateOverlayVideoPreviews()
+        updateScenePreviews()
+        sendVideoPreviews()
     }
 
-    private func appendVideoPreviewIfNeeded(cameraId: UUID, name: String, oldFeeds: [VideoPreviewFeed]) {
-        if let feed = oldFeeds.first(where: { $0.cameraId == cameraId }) {
-            videoPreview.feeds.append(feed)
-        } else {
-            let feed = VideoPreviewFeed(cameraId: cameraId, name: name)
-            videoPreview.feeds.append(feed)
-            media.setVideoPreview(cameraId: cameraId, drawable: feed.previewView)
+    func sendVideoPreviews() {
+        var sources: [UUID: [PreviewView]] = [:]
+        for feed in videoPreview.feeds {
+            sources[feed.cameraId, default: []].append(feed.previewView)
         }
+        var program: [PreviewView] = []
+        for (sceneId, preview) in workspace.scenePreviews {
+            if sceneId == sceneSelector.selectedSceneId {
+                program.append(preview.previewView)
+            } else if let cameraId = preview.cameraId {
+                sources[cameraId, default: []].append(preview.previewView)
+            }
+        }
+        media.setVideoPreviews(sources: sources, program: program)
+    }
+
+    private func updateOverlayVideoPreviews() {
+        guard streamOverlay.showingVideoPreview, let scene = getSelectedScene() else {
+            if !videoPreview.feeds.isEmpty {
+                videoPreview.feeds = []
+            }
+            return
+        }
+        let devices = getBuiltinCameraDevices(scene: scene,
+                                              sceneDevice: cameraDevice,
+                                              resolver: makeSceneResolver())
+        var feeds: [VideoPreviewFeed] = []
+        for camera in videoSources.all() {
+            if let device = devices.devices.first(where: { $0.device.uniqueID == camera.id }) {
+                feeds.append(makeVideoPreviewFeed(cameraId: device.id, name: device.device.name()))
+            } else if let cameraId = UUID(uuidString: camera.id), activeBufferedVideoIds.contains(cameraId) {
+                feeds.append(makeVideoPreviewFeed(cameraId: cameraId, name: camera.name))
+            }
+        }
+        videoPreview.feeds = feeds
+    }
+
+    private func makeVideoPreviewFeed(cameraId: UUID, name: String) -> VideoPreviewFeed {
+        videoPreview.feeds.first { $0.cameraId == cameraId } ?? VideoPreviewFeed(
+            cameraId: cameraId,
+            name: name
+        )
     }
 }

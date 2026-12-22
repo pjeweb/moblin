@@ -22,6 +22,25 @@ private struct AudioMixerView: View {
     }
 }
 
+private struct DockablePanelsView: View {
+    let model: Model
+    @ObservedObject var workspace: SettingsWorkspace
+
+    var body: some View {
+        Toggle(String("Dockable panels"), isOn: $workspace.enabled)
+            .onChange(of: workspace.enabled) { _ in
+                model.workspaceUpdated()
+            }
+        if workspace.enabled {
+            NavigationLink {
+                WorkspaceSettingsView(model: model, workspace: workspace)
+            } label: {
+                Text(String("Dockable panels layout"))
+            }
+        }
+    }
+}
+
 struct DebugSettingsView: View {
     let model: Model
     @ObservedObject var debug: SettingsDebug
@@ -137,6 +156,9 @@ struct DebugSettingsView: View {
                     }
                 }
                 AudioMixerView(debug: debug)
+                if isMac() {
+                    DockablePanelsView(model: model, workspace: model.database.workspace)
+                }
                 Toggle(String("Enhanced Moblin SRT"), isOn: $debug.enhancedMoblinSrt)
                 NavigationLink {
                     HttpProxySettingsView(

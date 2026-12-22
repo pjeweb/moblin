@@ -15,6 +15,13 @@ private extension UIResponder {
     }
 }
 
+@MainActor
+func endTextEditing() {
+    if let responder = UIResponder.currentFirstResponder(), responder is UITextInput {
+        _ = responder.resignFirstResponder()
+    }
+}
+
 class KeyPressUIView: UIView {
     var model: Model?
     private let reclaimFocusTimer = MainTimer()

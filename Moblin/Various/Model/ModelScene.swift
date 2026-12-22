@@ -305,7 +305,8 @@ extension Model {
             return
         }
         widget.enabled.toggle()
-        sceneUpdated()
+        reloadSpeechToText()
+        widgetEnabledChanged(widget: widget)
     }
 
     func sceneUpdatedThrottled() {
@@ -351,6 +352,7 @@ extension Model {
         updateSpeechToText(drawnWidgets: resolver.resolve(scene, includeRemote: true).localDrawnWidgets()
             .map(\.widget))
         updateWidgetOutlines(resolver: resolver)
+        updatePinnedWidgetPanels()
     }
 
     func getSceneName(id: UUID?) -> String? {
@@ -1385,6 +1387,7 @@ extension Model {
 
     private func setSceneId(id: UUID) {
         sceneSelector.selectedSceneId = id
+        updateScenePreviewsAfterSceneSwitch()
         remoteControlStateChanged(state: RemoteControlState(scene: id))
         if isWatchLocal() {
             sendSceneToWatch(id: sceneSelector.selectedSceneId)

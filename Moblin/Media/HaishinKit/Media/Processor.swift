@@ -242,16 +242,8 @@ final class Processor: @unchecked Sendable {
         video.setShowCameraPreview(show)
     }
 
-    func setVideoPreviewEnabled(enabled: Bool) {
-        video.setVideoPreviewEnabled(enabled: enabled)
-    }
-
-    func setVideoPreview(cameraId: UUID, drawable: PreviewView) {
-        video.setVideoPreview(cameraId: cameraId, drawable: drawable)
-    }
-
-    func removeAllVideoPreviews() {
-        video.removeAllVideoPreviews()
+    func setVideoPreviews(sources: [UUID: [PreviewView]], program: [PreviewView]) {
+        video.setVideoPreviews(sources: sources, program: program)
     }
 
     func setLowFpsImage(fps: Float) {

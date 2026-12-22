@@ -41,6 +41,7 @@ private struct SceneItemView: View {
 struct StreamOverlayRightSceneSelectorView: View {
     @EnvironmentObject var model: Model
     @ObservedObject var database: Database
+    @ObservedObject var workspace: WorkspaceProvider
     @ObservedObject var sceneSelector: SceneSelector
     let width: CGFloat
 
@@ -57,32 +58,35 @@ struct StreamOverlayRightSceneSelectorView: View {
     }
 
     var body: some View {
-        SegmentedHPicker(items: model.enabledScenes, selectedItem: Binding(get: {
-            selectedScene()
-        }, set: { value in
-            if let value, let index = model.enabledScenes.firstIndex(of: value) {
-                sceneSelector.sceneIndex = index
-            } else {
-                sceneSelector.sceneIndex = 0
+        if !workspace.visiblePanels.contains(.scenes) {
+            SegmentedHPicker(items: model.enabledScenes, selectedItem: Binding(get: {
+                selectedScene()
+            }, set: { value in
+                if let value, let index = model.enabledScenes.firstIndex(of: value) {
+                    sceneSelector.sceneIndex = index
+                } else {
+                    sceneSelector.sceneIndex = 0
+                }
+            }), selectedColor: selectedSceneColor(), onLongPress: { index in
+                if index < model.enabledScenes.count {
+                    model.showSceneSettings(scene: model.enabledScenes[index])
+                }
+            }, content: {
+                SceneItemView(database: database, scene: $0, width: width)
+            })
+            .onChange(of: sceneSelector.sceneIndex) { tag in
+                model.selectScene(id: model.enabledScenes[tag].id)
             }
-        }), selectedColor: selectedSceneColor(), onLongPress: { index in
-            if index < model.enabledScenes.count {
-                model.showSceneSettings(scene: model.enabledScenes[index])
-            }
-        }, content: {
-            SceneItemView(database: database, scene: $0, width: width)
-        })
-        .onChange(of: sceneSelector.sceneIndex) { tag in
-            model.selectScene(id: model.enabledScenes[tag].id)
+            .foregroundStyle(.white)
+            .frame(width: min(sceneSegmentWidth * Double(model.enabledScenes.count), max(width - 20, 1)))
         }
-        .foregroundStyle(.white)
-        .frame(width: min(sceneSegmentWidth * Double(model.enabledScenes.count), max(width - 20, 1)))
     }
 }
 
 struct StreamOverlayRightSceneVSelectorView: View {
     @EnvironmentObject var model: Model
     @ObservedObject var database: Database
+    @ObservedObject var workspace: WorkspaceProvider
     @ObservedObject var sceneSelector: SceneSelector
     let width: CGFloat
 
@@ -99,25 +103,27 @@ struct StreamOverlayRightSceneVSelectorView: View {
     }
 
     var body: some View {
-        SegmentedVPicker(items: model.enabledScenes.reversed(), selectedItem: Binding(get: {
-            selectedScene()
-        }, set: { value in
-            if let value, let index = model.enabledScenes.firstIndex(of: value) {
-                sceneSelector.sceneIndex = index
-            } else {
-                sceneSelector.sceneIndex = 0
+        if !workspace.visiblePanels.contains(.scenes) {
+            SegmentedVPicker(items: model.enabledScenes.reversed(), selectedItem: Binding(get: {
+                selectedScene()
+            }, set: { value in
+                if let value, let index = model.enabledScenes.firstIndex(of: value) {
+                    sceneSelector.sceneIndex = index
+                } else {
+                    sceneSelector.sceneIndex = 0
+                }
+            }), selectedColor: selectedSceneColor(), onLongPress: { index in
+                if index < model.enabledScenes.count {
+                    model.showSceneSettings(scene: model.enabledScenes[index])
+                }
+            }, content: {
+                SceneItemView(database: database, scene: $0, width: width)
+            })
+            .onChange(of: sceneSelector.sceneIndex) { tag in
+                model.selectScene(id: model.enabledScenes[tag].id)
             }
-        }), selectedColor: selectedSceneColor(), onLongPress: { index in
-            if index < model.enabledScenes.count {
-                model.showSceneSettings(scene: model.enabledScenes[index])
-            }
-        }, content: {
-            SceneItemView(database: database, scene: $0, width: width)
-        })
-        .onChange(of: sceneSelector.sceneIndex) { tag in
-            model.selectScene(id: model.enabledScenes[tag].id)
+            .foregroundStyle(.white)
+            .frame(width: sceneSegmentWidth)
         }
-        .foregroundStyle(.white)
-        .frame(width: sceneSegmentWidth)
     }
 }

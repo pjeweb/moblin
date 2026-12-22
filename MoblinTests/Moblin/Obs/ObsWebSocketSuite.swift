@@ -166,6 +166,20 @@ struct ObsWebSocketSuite {
     }
 
     @Test
+    func repeatedIdentifiedReportsConnectedOnce() async throws {
+        let connection = try await Connection.makeConnected()
+        connection.server.sendIdentified()
+        let completion = Completion<ObsSceneList>()
+        connection.obs.getSceneList(onSuccess: completion.onSuccess, onError: completion.onError)
+        let request = try await connection.expectRequest(type: "GetSceneList")
+        connection.server.respond(to: request, data: #"{"currentProgramSceneName":"A","scenes":[]}"#)
+        #expect(try await completion.get().current == "A")
+        #expect(connection.delegate.connected.isEmpty())
+        #expect(connection.obs.isConnected())
+        connection.obs.stop()
+    }
+
+    @Test
     func requestWhenNotConnected() async throws {
         let connection = try await Connection.make()
         let completion = Completion<ObsSceneList>()

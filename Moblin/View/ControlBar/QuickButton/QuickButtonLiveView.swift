@@ -159,6 +159,20 @@ struct QuickButtonLiveView: View {
         !stream.goLiveNotificationDiscordWebhookUrl.isEmpty || stream.goLiveNotificationMoblinWebsite
     }
 
+    private func loadTwitchInfo() {
+        loadTwitchStreamInfo(model: model, stream: stream, loggedIn: stream.twitchLoggedIn) {
+            twitchTitle = $0
+            twitchCategory = $1
+        }
+    }
+
+    private func loadKickInfo() {
+        loadKickStreamInfo(model: model, stream: stream, loggedIn: stream.kickLoggedIn) {
+            kickTitle = $0
+            kickCategory = $1
+        }
+    }
+
     var body: some View {
         Form {
             if stream !== fallbackStream {
@@ -187,14 +201,17 @@ struct QuickButtonLiveView: View {
         .navigationTitle("Stream")
         .onAppear {
             model.moblinCloudLoadPlaces()
-            loadTwitchStreamInfo(model: model, stream: stream, loggedIn: stream.twitchLoggedIn) {
-                twitchTitle = $0
-                twitchCategory = $1
-            }
-            loadKickStreamInfo(model: model, stream: stream, loggedIn: stream.kickLoggedIn) {
-                kickTitle = $0
-                kickCategory = $1
-            }
+            loadTwitchInfo()
+            loadKickInfo()
+        }
+        .onChange(of: stream.twitchLoggedIn) { _ in
+            loadTwitchInfo()
+        }
+        .onChange(of: stream.kickLoggedIn) { _ in
+            loadKickInfo()
+        }
+        .onChange(of: stream.kickSlug) { _ in
+            loadKickInfo()
         }
     }
 }

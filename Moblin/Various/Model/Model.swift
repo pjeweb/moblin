@@ -648,6 +648,7 @@ final class Model: NSObject, ObservableObject {
     let externalDisplayStreamPreviewView = PreviewView()
     let cameraPreviewView = CameraPreviewUiView()
     let videoPreview = VideoPreviewProvider()
+    let workspace = WorkspaceProvider()
     var pipController: AVPictureInPictureController?
     var textEffects: [UUID: TextEffect] = [:]
     var imageEffects: [UUID: ImageEffect] = [:]
@@ -976,6 +977,9 @@ final class Model: NSObject, ObservableObject {
     }
 
     func toggleShowingPanel(type: SettingsQuickButtonType?, panel: ShowingPanel) {
+        if toggleWorkspacePanel(panel: panel) {
+            return
+        }
         if showingPanel == .quickButtonSettings {
             quickButtons.selectedButtonType = nil
         }
@@ -988,10 +992,16 @@ final class Model: NSObject, ObservableObject {
         for pageButtonPairs in quickButtons.pairs {
             for pair in pageButtonPairs {
                 if isShowingPanelQuickButton(type: pair.first.type) {
-                    setQuickButton(type: pair.first.type, isOn: false)
+                    setQuickButton(
+                        type: pair.first.type,
+                        isOn: isShowingWorkspacePanel(quickButtonType: pair.first.type)
+                    )
                 }
                 if let second = pair.second, isShowingPanelQuickButton(type: second.type) {
-                    setQuickButton(type: second.type, isOn: false)
+                    setQuickButton(
+                        type: second.type,
+                        isOn: isShowingWorkspacePanel(quickButtonType: second.type)
+                    )
                 }
             }
         }
@@ -1364,6 +1374,7 @@ final class Model: NSObject, ObservableObject {
         }
         setupStreamDeck()
         setSelectedStreamDeck()
+        setupWorkspace()
         startStreamIfAutoGoLive()
     }
 
@@ -1634,12 +1645,14 @@ final class Model: NSObject, ObservableObject {
     @objc nonisolated func handleCaptureDeviceWasConnected(_: Notification) {
         DispatchQueue.main.async {
             self.updateDeviceVideoSources()
+            self.updateVideoPreviews()
         }
     }
 
     @objc nonisolated func handleCaptureDeviceWasDisconnected(_: Notification) {
         DispatchQueue.main.async {
             self.updateDeviceVideoSources()
+            self.updateVideoPreviews()
         }
     }
 
@@ -1922,6 +1935,7 @@ final class Model: NSObject, ObservableObject {
         let now = Date()
         let monotonicNow = ContinuousClock.now
         updateDigitalClock(now: now)
+        updateScenePreviewStates(now: monotonicNow)
         removeOldChatMessages(now: monotonicNow)
         guard !inServiceBackground else {
             return
@@ -2380,7 +2394,6 @@ final class Model: NSObject, ObservableObject {
 
     func toggleVideoPreview() {
         streamOverlay.showingVideoPreview.toggle()
-        media.setVideoPreviewEnabled(enabled: streamOverlay.showingVideoPreview)
         updateVideoPreviews()
     }
 

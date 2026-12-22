@@ -412,7 +412,7 @@ func settingsSearchItems(model: Model, database: Database) -> [SettingsSearchIte
                             : [])
                         + ["usb"])
         {
-            QuickButtonMicView(model: model, mics: database.mics, modelMic: model.mic)
+            QuickButtonMicView(model: model, debug: database.debug, mics: database.mics, modelMic: model.mic)
         }
         if !database.debug.audioMixer {
             builder.add(String(localized: "Delays"),

@@ -742,16 +742,8 @@ final class Media: NSObject, @unchecked Sendable {
         processor?.setShowCameraPreview(show)
     }
 
-    func setVideoPreviewEnabled(enabled: Bool) {
-        processor?.setVideoPreviewEnabled(enabled: enabled)
-    }
-
-    func setVideoPreview(cameraId: UUID, drawable: PreviewView) {
-        processor?.setVideoPreview(cameraId: cameraId, drawable: drawable)
-    }
-
-    func removeAllVideoPreviews() {
-        processor?.removeAllVideoPreviews()
+    func setVideoPreviews(sources: [UUID: [PreviewView]], program: [PreviewView]) {
+        processor?.setVideoPreviews(sources: sources, program: program)
     }
 
     func setLowFpsImage(fps: Float) {

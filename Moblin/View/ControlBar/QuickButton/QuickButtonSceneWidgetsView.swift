@@ -8,16 +8,18 @@ private struct WidgetView: View {
         NavigationLink {
             WidgetSettingsView(model: model, database: model.database, widget: widget)
         } label: {
-            Toggle(isOn: $widget.enabled) {
+            Toggle(isOn: Binding(get: {
+                widget.enabled
+            }, set: { value in
+                widget.enabled = value
+                model.reloadSpeechToText()
+                model.widgetEnabledChanged(widget: widget)
+            })) {
                 IconAndTextView(
                     image: widget.image(),
                     text: widget.name,
                     longDivider: true
                 )
-            }
-            .onChange(of: widget.enabled) { _ in
-                model.reloadSpeechToText()
-                model.sceneUpdated(attachCamera: model.isCaptureDeviceWidget(widget: widget))
             }
         }
         WidgetQuickButtonControlsView(model: model, widget: widget)

@@ -36,6 +36,10 @@ class BufferedVideo {
         processor?.delegate.streamVideoBufferedVideoRemoved(cameraId: cameraId)
     }
 
+    func isBuiltin() -> Bool {
+        !update
+    }
+
     private func updateSize(_ sampleBuffer: CMSampleBuffer?) {
         guard let imageBuffer = sampleBuffer?.imageBuffer else {
             return
